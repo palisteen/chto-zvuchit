@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d1a" />
+  <title>ЧТО ЗВУЧИТ? — Новогодняя игра для Полины и Саши</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Праздничная гирлянда -->
+  <div class="garland-wrap" aria-hidden="true">
+    <svg class="garland-wire" viewBox="0 0 1200 54" preserveAspectRatio="none">
+      <path d="M0,10 Q150,42 300,14 T600,16 T900,14 T1200,12" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2" />
+    </svg>
+    <div class="garland-bulbs" id="garlandBulbs"></div>
+  </div>
+
+  <!-- Атмосферный фон со снежинками-огоньками -->
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Верхняя панель -->
+    <header class="top-bar">
+      <div class="brand-row">
+        <div class="brand-title-group">
+          <h1 class="brand-title">ЧТО ЗВУЧИТ?</h1>
+          <span class="brand-badge" id="remainingBadge">Осталось: 40 кассет</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="icon-btn" id="undoBtn" disabled title="Отменить последний ход">
+            <span class="btn-ico" aria-hidden="true">↩</span>
+            <span class="btn-label">Отменить</span>
+          </button>
+          <button type="button" class="icon-btn icon-btn--gold" id="finishBtn" title="Подвести итог">
+            <span class="btn-ico" aria-hidden="true">🏆</span>
+            <span class="btn-label">Итог</span>
+          </button>
+          <button type="button" class="icon-btn icon-btn--danger" id="resetBtn" title="Начать заново">
+            <span class="btn-ico" aria-hidden="true">↻</span>
+            <span class="btn-label">Заново</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Табло игроков -->
+      <section class="scoreboard" aria-label="Счёт и текущие роли">
+        <div class="player-card" id="cardPolina">
+          <div class="player-meta">
+            <span class="player-name">Полина</span>
+            <span class="role-pill" id="rolePolina">🎧 Угадывает</span>
+          </div>
+          <div class="player-score-row">
+            <span class="player-score" id="scorePolina">0</span>
+            <span class="player-sub" id="subPolina">0 ходов</span>
+          </div>
+        </div>
+
+        <div class="turn-divider" aria-hidden="true">
+          <div class="turn-vs">VS</div>
+        </div>
+
+        <div class="player-card" id="cardSasha">
+          <div class="player-meta">
+            <span class="player-name">Саша</span>
+            <span class="role-pill" id="roleSasha">▶ Включает</span>
+          </div>
+          <div class="player-score-row">
+            <span class="player-score" id="scoreSasha">0</span>
+            <span class="player-sub" id="subSasha">0 ходов</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Панель настроек партии -->
+      <section class="controls-strip" aria-label="Настройки игры">
+        <div class="control-group" id="starterControl">
+          <span class="control-label">Начинает:</span>
+          <div class="segmented" role="group" aria-label="Кто угадывает первым">
+            <button type="button" class="seg-btn" data-starter="polina" id="starterPolina">Полина</button>
+            <button type="button" class="seg-btn" data-starter="sasha" id="starterSasha">Саша</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Режим:</span>
+          <div class="segmented" role="group" aria-label="Длина партии">
+            <button type="button" class="seg-btn" data-mode="free" id="modeFree">Все 40</button>
+            <button type="button" class="seg-btn" data-mode="short" id="modeShort">Короткая (10)</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Баллы:</span>
+          <div class="segmented" role="group" aria-label="Система подсчёта баллов">
+            <button type="button" class="seg-btn" data-scoring="speed" id="scoringSpeed">⚡ Скорость</button>
+            <button type="button" class="seg-btn" data-scoring="classic" id="scoringClassic">+1 Классика</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Подсказка текущего хода -->
+      <div class="turn-banner" id="turnBanner">
+        <span class="turn-banner-dot" aria-hidden="true"></span>
+        <span id="turnBannerText">Полина называет тему и номер кассеты — Саша открывает её на экране</span>
+      </div>
+    </header>
+
+    <!-- Игровое поле: 5 тематических рядов по 8 кассет -->
+    <main class="board" id="gameBoard" aria-label="Игровое поле с кассетами"></main>
+
+    <footer class="app-footer">
+      <p>На закрытых кассетах спрятаны только номера. Ответ появляется только по кнопке ведущего.</p>
+    </footer>
+  </div>
+
+  <!-- Модалка активного хода -->
+  <div class="modal-backdrop" id="turnModal" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modalCardTitle">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-theme-chip" id="modalThemeChip">Новый год</span>
+          <h2 class="modal-card-title" id="modalCardTitle">Кассета №1</h2>
+        </div>
+        <button type="button" class="modal-back-btn" id="cancelCardBtn" aria-label="Вернуться к полю без потери хода">
+          ← К полю
+        </button>
+      </div>
+
+      <!-- Напоминание отвернуть экран -->
+      <div class="peek-warning" id="peekWarning">
+        <span class="peek-icon" aria-hidden="true">🙈</span>
+        <div class="peek-text">
+          <strong id="peekHeadline">Отверни экран от Полины!</strong>
+          <span id="peekSubline">Саша включает музыку на YouTube</span>
+        </div>
+      </div>
+
+      <!-- Правило темы -->
+      <p class="theme-rule-hint" id="modalThemeHint">Достаточно угадать название песни</p>
+
+      <!-- Главная кнопка YouTube -->
+      <div class="yt-action-box">
+        <a
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="yt-primary-btn"
+          id="openYoutubeBtn"
+        >
+          <span class="yt-play-icon" aria-hidden="true">▶</span>
+          <span>Включить на YouTube</span>
+        </a>
+        <p class="yt-helper-note">Дай послушать 5–10 секунд самой музыки, пропустив рекламу и тишину.</p>
+      </div>
+
+      <!-- Блок скорости / секундомера (в режиме «Скорость») -->
+      <div class="speed-box" id="speedBox">
+        <div class="speed-header">
+          <span class="speed-title">⏱ Сколько секунд угадывали?</span>
+          <div class="stopwatch-controls">
+            <span class="stopwatch-display" id="stopwatchDisplay">0.0 с</span>
+            <button type="button" class="sw-btn" id="stopwatchToggleBtn">Старт</button>
+            <button type="button" class="sw-btn sw-btn--ghost" id="stopwatchResetBtn" aria-label="Сбросить секундомер">↺</button>
+          </div>
+        </div>
+        <div class="speed-tiers" id="speedTiers" role="radiogroup" aria-label="Время угадывания и баллы">
+          <button type="button" class="tier-btn" data-points="5" data-tier="0">
+            <span class="tier-time">≤ 3 с</span>
+            <span class="tier-pts">+5</span>
+          </button>
+          <button type="button" class="tier-btn" data-points="4" data-tier="1">
+            <span class="tier-time">4–6 с</span>
+            <span class="tier-pts">+4</span>
+          </button>
+          <button type="button" class="tier-btn" data-points="3" data-tier="2">
+            <span class="tier-time">7–10 с</span>
+            <span class="tier-pts">+3</span>
+          </button>
+          <button type="button" class="tier-btn" data-points="2" data-tier="3">
+            <span class="tier-time">11–15 с</span>
+            <span class="tier-pts">+2</span>
+          </button>
+          <button type="button" class="tier-btn" data-points="1" data-tier="4">
+            <span class="tier-time">16+ с</span>
+            <span class="tier-pts">+1</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Скрытый ответ -->
+      <div class="answer-section">
+        <button type="button" class="reveal-btn" id="revealAnswerBtn">
+          👁 Показать ответ
+        </button>
+        <div class="answer-card" id="answerCard" hidden>
+          <div class="answer-label" id="answerLabel">Правильный ответ</div>
+          <div class="answer-main" id="answerMain"></div>
+          <div class="answer-artist" id="answerArtist"></div>
+          <button type="button" class="hide-answer-btn" id="hideAnswerBtn">Скрыть ответ</button>
+        </div>
+      </div>
+
+      <!-- Две кнопки результата -->
+      <div class="verdict-row">
+        <button type="button" class="verdict-btn verdict-btn--win" id="guessedBtn">
+          <span class="verdict-title">✓ Угадано</span>
+          <span class="verdict-pts" id="guessedPtsLabel">+3</span>
+        </button>
+        <button type="button" class="verdict-btn verdict-btn--miss" id="missedBtn">
+          <span class="verdict-title">✕ Мимо</span>
+          <span class="verdict-pts">0</span>
+        </button>
+      </div>
+
+      <!-- Запасной вариант, если видео не открылось -->
+      <div class="fallback-bar">
+        <span class="fallback-label">Ролик недоступен?</span>
+        <div class="fallback-actions">
+          <button
+            type="button"
+            class="fallback-link"
+            id="searchAltBtn"
+          >
+            🔍 Найти другую запись
+          </button>
+          <button type="button" class="fallback-btn" id="skipBrokenBtn">
+            🔄 Взять другую кассету
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Диалог подтверждения (Заново / Неравное число ходов) -->
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 class="confirm-title" id="confirmTitle">Начать игру заново?</h2>
+      <p class="confirm-desc" id="confirmDesc">Счёт сбросится, а кассеты внутри всех тем снова перемешаются.</p>
+      <div class="confirm-actions">
+        <button type="button" class="dialog-btn dialog-btn--secondary" id="confirmCancelBtn">Отмена</button>
+        <button type="button" class="dialog-btn dialog-btn--primary" id="confirmOkBtn">Да, заново</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Финальный экран -->
+  <div class="modal-backdrop" id="finaleModal" hidden>
+    <canvas class="confetti-canvas" id="confettiCanvas" aria-hidden="true"></canvas>
+    <div class="finale-card" role="dialog" aria-modal="true" aria-labelledby="finaleTitle">
+      <div class="finale-crown" id="finaleCrown" aria-hidden="true">🏆</div>
+      <h2 class="finale-title" id="finaleTitle">Победила Полина!</h2>
+      <p class="finale-subtitle" id="finaleSubtitle">С Новым годом и отличным музыкальным слухом!</p>
+
+      <div class="finale-scores">
+        <div class="finale-player" id="finalePolinaBox">
+          <span class="finale-player-name">Полина</span>
+          <span class="finale-player-score" id="finaleScorePolina">0</span>
+          <span class="finale-player-stats" id="finaleStatsPolina">0 из 0 угадано</span>
+        </div>
+        <div class="finale-player" id="finaleSashaBox">
+          <span class="finale-player-name">Саша</span>
+          <span class="finale-player-score" id="finaleScoreSasha">0</span>
+          <span class="finale-player-stats" id="finaleStatsSasha">0 из 0 угадано</span>
+        </div>
+      </div>
+
+      <div class="finale-actions">
+        <button type="button" class="dialog-btn dialog-btn--gold" id="finaleNewGameBtn">🎄 Новая игра</button>
+        <button type="button" class="dialog-btn dialog-btn--secondary" id="finaleBackBtn">Вернуться к полю</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Тост-уведомление -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="songs.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
